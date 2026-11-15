@@ -51,6 +51,11 @@ async function loadCatalog() {
   return inflight
 }
 
+export function invalidateCatalog() {
+  cache = null
+  inflight = null
+}
+
 export function useCatalog() {
   const [categories, setCategories] = useState(cache?.categories || [])
   const [products, setProducts] = useState(cache?.products || [])

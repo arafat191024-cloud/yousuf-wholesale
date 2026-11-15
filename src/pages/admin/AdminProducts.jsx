@@ -10,7 +10,10 @@ import { ProductFormDrawer } from '../../components/ProductFormDrawer';
 import { AdminStockAlert } from '../../components/AdminStockAlert';
 import { insertProductRow, updateProductRow } from '../../lib/orderInsert';
 import { productSearchText, productSeries, productSizes } from '../../lib/productMeta';
+import { Download, FileUp } from 'lucide-react';
 import { imageFileFromList, isInlineImageUrl, uploadProductImage } from '../../lib/productImage';
+import { downloadSampleTemplate } from '../../lib/productImport';
+import { BulkProductUpload } from '../../components/BulkProductUpload';
 import { useLiveStock } from '../../lib/stockSync';
 import { scrollFieldIntoView } from '../../lib/keyboardSafe';
 
@@ -281,6 +284,8 @@ export default function AdminProducts() {
   const [drawer, setDrawer] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [photoJob, setPhotoJob] = useState(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [sampleBusy, setSampleBusy] = useState(false);
   const photoLock = useRef(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const stockFilter = ['in', 'low', 'out'].includes(searchParams.get('stock')) ? searchParams.get('stock') : 'all';
@@ -502,6 +507,36 @@ export default function AdminProducts() {
           </div>
         </div>
 
+        <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={sampleBusy}
+            onClick={async () => {
+              setSampleBusy(true);
+              try {
+                await downloadSampleTemplate();
+              } catch (error) {
+                console.error(error);
+                toast.error(lang === 'bn' ? 'স্যাম্পল ডাউনলোড হয়নি' : 'Sample download failed');
+              } finally {
+                setSampleBusy(false);
+              }
+            }}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-sm font-extrabold text-ink transition-all duration-200 hover:bg-sand disabled:opacity-60"
+          >
+            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            স্যাম্পল এক্সেল ডাউনলোড
+          </button>
+          <button
+            type="button"
+            onClick={() => setBulkOpen(true)}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brass px-4 text-sm font-extrabold text-white transition-all duration-150 transform-gpu active:scale-95"
+          >
+            <FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+            বাল্ক এক্সেল আপলোড
+          </button>
+        </div>
+
         <div className="mb-4 flex flex-wrap gap-2">
           {[
             ['all', t.allTab],
@@ -679,6 +714,12 @@ export default function AdminProducts() {
           )}
         </section>
       </div>
+      <BulkProductUpload
+        lang={lang}
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        onDone={() => fetchData()}
+      />
       {drawer && (
         <ProductFormDrawer
           lang={lang}
