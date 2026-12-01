@@ -27,7 +27,9 @@ const copy = {
     series: 'সিরিজ',
     seriesHint: 'PVC, Nylon, TPR, PU...',
     size: 'সাইজ',
-    price: 'পাইকারি রেট',
+    price: 'নিয়মিত মূল্য',
+    discount: 'ছাড়মূল্য / Discount Price (Optional)',
+    discountInvalid: 'ছাড়মূল্য নিয়মিত মূল্যের চেয়ে কম হতে হবে।',
     stock: 'বর্তমান স্টক',
     code: 'পণ্য কোড',
     description: 'বিবরণ',
@@ -58,7 +60,9 @@ const copy = {
     series: 'Series',
     seriesHint: 'PVC, Nylon, TPR, PU...',
     size: 'Size',
-    price: 'Wholesale rate',
+    price: 'Regular price',
+    discount: 'ছাড়মূল্য / Discount Price (Optional)',
+    discountInvalid: 'Discount price must be less than the regular price.',
     stock: 'Live stock',
     code: 'Product code',
     description: 'Description',
@@ -83,6 +87,7 @@ function blankForm(categories) {
     series: '',
     size: '',
     price: '',
+    discountPrice: '',
     stock: '50',
     imageUrl: '',
     productCode: '',
@@ -98,6 +103,7 @@ function formFromProduct(product) {
     series: productSeries(product),
     size: productSizes(product)[0] || '',
     price: String(product.price ?? ''),
+    discountPrice: product.discount_price == null || product.discount_price === '' ? '' : String(product.discount_price),
     stock: String(product.stock ?? 0),
     imageUrl: isInlineImageUrl(product.image_url) ? '' : (product.image_url || ''),
     productCode: product.product_code || '',
@@ -182,12 +188,20 @@ export function ProductFormDrawer({ lang, product, categories, submitting, onClo
 
   function submit(event) {
     event.preventDefault()
+    const price = Number(form.price)
+    const discountRaw = String(form.discountPrice || '').trim()
+    const discount = discountRaw === '' ? null : Number(discountRaw)
+    if (discount != null && (!Number.isFinite(discount) || discount <= 0 || discount >= price)) {
+      toast.error(t.discountInvalid)
+      return
+    }
     onSubmit({
       name: form.name.trim(),
       category_id: form.categoryId || null,
       series: form.series.trim(),
       size: formatSizeLabel(form.size) || form.size.trim(),
-      price: Number(form.price),
+      price,
+      discount_price: discount,
       stock: Math.max(0, Number(form.stock) || 0),
       image_url: form.imageUrl.trim(),
       product_code: form.productCode.trim(),
@@ -330,6 +344,21 @@ export function ProductFormDrawer({ lang, product, categories, submitting, onClo
                     required
                     value={form.price}
                     onChange={(e) => setField('price', e.target.value)}
+                  />
+                </span>
+              </label>
+              <label className="block text-xs font-bold text-slate-600">
+                {t.discount}
+                <span className="relative mt-1 block">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">৳</span>
+                  <input
+                    className={`${fieldClass} pl-8`}
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.discountPrice}
+                    onChange={(e) => setField('discountPrice', e.target.value)}
+                    placeholder={lang === 'bn' ? 'খালি রাখলে ছাড় থাকবে না' : 'Leave empty for no discount'}
                   />
                 </span>
               </label>

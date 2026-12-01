@@ -27,6 +27,9 @@ import {
 import { DELIVERY_CHANNELS, deliveryChannelLabel } from '../../lib/deliveryChannels';
 import { scrollFieldIntoView } from '../../lib/keyboardSafe';
 import { AdminStockAlert } from '../../components/AdminStockAlert';
+import { ImageLightbox } from '../../components/ImageLightbox';
+import { quantityPackLabel } from '../../lib/productMeta';
+import { BRAND, BUSINESS_ADDRESS } from '../../lib/brand';
 
 function showPaymentDetail(method, value) {
   return needsTransactionId(method) || Boolean(String(value || '').trim());
@@ -48,6 +51,7 @@ export default function AdminOrders() {
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentRange, setPaymentRange] = useState('all');
   const [productsStock, setProductsStock] = useState({});
+  const [receiptPreview, setReceiptPreview] = useState(null);
 
   const [editingOrder, setEditingOrder] = useState(null);
 
@@ -365,8 +369,8 @@ export default function AdminOrders() {
         </head>
         <body>
           <div class="header">
-            <h1 class="title">ইউসুফ এন্টারপ্রাইজ (Yousuf Enterprise)</h1>
-            <div class="subtitle">কারওয়ান বাজার, ঢাকা | মোবাইল: 01922427586</div>
+            <h1 class="title">${lang === 'bn' ? BRAND.bn : BRAND.en}</h1>
+            <div class="subtitle">${lang === 'bn' ? BUSINESS_ADDRESS.bn : BUSINESS_ADDRESS.en} | মোবাইল: 01922427586</div>
           </div>
           <div class="info-box">
             <div>
@@ -401,12 +405,13 @@ export default function AdminOrders() {
                   <td>${idx + 1}</td>
                   <td>${it.title}</td>
                   <td class="text-right">৳${it.unitPrice}</td>
-                  <td style="text-align:center">${it.quantity} পিস</td>
+                  <td style="text-align:center">${quantityPackLabel(it, it.quantity, lang)}</td>
                   <td class="text-right">৳${lineAmount(it.unitPrice, it.quantity)}</td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
+          ${Number(order.promo_discount) > 0 ? `<div class="total">প্রোমো ${order.promo_code || ''}: -৳${order.promo_discount}</div>` : ''}
           <div class="total">সর্বমোট বিল: ৳${order.total_amount} (${isPaymentVerified(order.payment_status) ? 'পরিশোধিত' : 'বকেয়া'})</div>
         </body>
       </html>
@@ -430,6 +435,7 @@ export default function AdminOrders() {
   const handleSaveEdit = async () => {
     if (!editingOrder) return;
     const recalculatedTotal = (editingOrder.items || []).reduce((acc, it) => acc + lineAmount(it.unitPrice, it.quantity), 0);
+    const promoOff = Number(editingOrder.promo_discount) || 0;
     const updated = {
       customer_name: editingOrder.customer_name,
       shop_name: editingOrder.shop_name,
@@ -442,7 +448,8 @@ export default function AdminOrders() {
       delivery_channel: editingOrder.delivery_channel || null,
       transport_note: editingOrder.transport_note || null,
       items: editingOrder.items,
-      total_amount: recalculatedTotal
+      subtotal: recalculatedTotal,
+      total_amount: Math.max(0, recalculatedTotal - promoOff)
     };
     const saved = await updateOrderField(editingOrder.id, updated);
     if (saved) setEditingOrder(null);
@@ -465,6 +472,7 @@ export default function AdminOrders() {
           <div className="flex flex-wrap gap-2">
             <Link to="/admin/products" className={actionBtn}>{t.products}</Link>
             <Link to="/admin/banners" className={actionBtn}>{lang === 'bn' ? 'ব্যানার' : 'Banners'}</Link>
+            <Link to="/admin/offers" className={actionBtn}>{lang === 'bn' ? 'প্রোমোকোড' : 'Promo codes'}</Link>
             <Link to="/admin/pos" className={actionBtn}>{t.memo}</Link>
             <LanguageToggle />
             <button type="button" onClick={fetchData} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-xs font-bold text-white transition-all duration-200">
@@ -606,6 +614,23 @@ export default function AdminOrders() {
                       {order.payment_reference && (
                         <p className="mt-1 text-xs text-stone-600">{t.receipt}: {order.payment_reference}</p>
                       )}
+                      {Number(order.promo_discount) > 0 && (
+                        <p className="mt-1 text-xs font-bold text-emerald-700">
+                          {order.promo_code}: -৳{Number(order.promo_discount).toLocaleString()}
+                        </p>
+                      )}
+                      {order.receipt_image_url && (
+                        <div className="mt-3 flex items-center gap-3">
+                          <img src={order.receipt_image_url} alt="" className="h-16 w-16 rounded-xl border border-slate-200 object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setReceiptPreview(order.receipt_image_url)}
+                            className="inline-flex min-h-11 items-center rounded-xl bg-ink px-3 text-xs font-bold text-white"
+                          >
+                            {lang === 'bn' ? 'রিসিট বড় করে দেখুন' : 'View Full Receipt'}
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-stone-200 pt-3">
@@ -644,7 +669,7 @@ export default function AdminOrders() {
                       return (
                         <div key={idx} className="space-y-1 px-4 py-3 text-sm">
                           <p className="font-bold text-ink">{item.title}</p>
-                          <p className="text-stone-600">৳{item.unitPrice} × {item.quantity} {lang === 'bn' ? 'পিস' : 'pcs'}</p>
+                          <p className="text-stone-600">৳{item.unitPrice} × {quantityPackLabel(item, item.quantity, lang)}</p>
                           <p className={remainingStock == null ? 'text-xs font-semibold text-slate-500' : isShortStock ? 'text-xs font-bold text-red-700' : 'text-xs font-semibold text-emerald-700'}>
                             {remainingStock == null ? '—' : isShortStock ? `${t.stockOut} (${remainingStock})` : `✓ ${t.inStock} (${remainingStock})`}
                           </p>
@@ -673,7 +698,7 @@ export default function AdminOrders() {
                             <tr key={idx} className="border-t border-stone-100">
                               <td className="px-5 py-3 font-semibold text-ink">{item.title}</td>
                               <td className="px-3 py-3 text-right">৳{item.unitPrice}</td>
-                              <td className="px-3 py-3 text-center font-bold">{item.quantity}</td>
+                              <td className="px-3 py-3 text-center font-bold">{quantityPackLabel(item, item.quantity, lang)}</td>
                               <td className={`px-3 py-3 text-center text-xs font-bold ${remainingStock == null ? 'text-slate-500' : isShortStock ? 'bg-red-50 text-red-700' : 'text-emerald-700'}`}>
                                 {remainingStock == null ? '—' : isShortStock ? `${t.stockOut} (${remainingStock})` : `✓ ${t.inStock} (${remainingStock})`}
                               </td>
@@ -790,6 +815,14 @@ export default function AdminOrders() {
               </div>
             </div>
           </div>
+        )}
+        {receiptPreview && (
+          <ImageLightbox
+            src={receiptPreview}
+            title={lang === 'bn' ? 'রিসিট বড় করে দেখুন' : 'View Full Receipt'}
+            closeLabel={t.close}
+            onClose={() => setReceiptPreview(null)}
+          />
         )}
       </div>
     </div>

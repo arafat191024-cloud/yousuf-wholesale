@@ -78,10 +78,49 @@ export function availableUnits(product, variant) {
   return Number(product?.stock) || 0
 }
 
+export const WHEEL_PCS_PER_SET = 4
+
+export function isCasterWheel(product) {
+  if (product?.isWheel === true) return true
+  const blob = [
+    product?.category,
+    product?.categoryName,
+    product?.categorySlug,
+    product?.categories?.name,
+    product?.categories?.slug,
+  ].filter(Boolean).join(' ')
+  return /caster|কাস্টার/i.test(blob)
+}
+
+function formatCount(value, lang) {
+  return new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-US', {
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0)
+}
+
 export function priceUnitLabel(product, lang = 'bn') {
+  if (isCasterWheel(product)) return lang === 'bn' ? '/ সেট (৪ পিস)' : '/ set (4 pcs)'
   const text = `${product?.unit || ''} ${product?.name || ''} ${product?.title || ''}`
   if (/ডজন|dozen/i.test(text)) return lang === 'bn' ? '/ ডজন' : '/ dozen'
   return lang === 'bn' ? '/ পিস' : '/ pc'
+}
+
+export function minLotText(product, lotSize, lang = 'bn') {
+  if (isCasterWheel(product)) return lang === 'bn' ? '১ সেট (৪ পিস)' : '1 set (4 pcs)'
+  const count = Math.max(1, Number(lotSize) || 1)
+  return `${formatCount(count, lang)} ${lang === 'bn' ? 'পিস' : 'pcs'}`
+}
+
+export function quantityPackLabel(product, qty, lang = 'bn') {
+  const count = Math.max(0, Number(qty) || 0)
+  if (!isCasterWheel(product)) {
+    return `${formatCount(count, lang)} ${lang === 'bn' ? 'পিস' : (count === 1 ? 'pc' : 'pcs')}`
+  }
+  const pieces = count * WHEEL_PCS_PER_SET
+  const sets = formatCount(count, lang)
+  const pcs = formatCount(pieces, lang)
+  if (lang === 'bn') return `${sets} সেট (${pcs} পিস)`
+  return `${count} ${count === 1 ? 'set' : 'sets'} (${pieces} pcs)`
 }
 
 export function productSearchText(product) {

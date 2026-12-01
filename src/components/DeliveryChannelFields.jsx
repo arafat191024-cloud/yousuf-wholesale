@@ -29,7 +29,7 @@ export function DeliveryChannelFields({ lang, channel, note, onChannel, onNote, 
           value={note}
           onChange={(e) => onNote(e.target.value)}
           onFocus={onFocus}
-          placeholder={lang === 'bn' ? 'যেমন: নবাবপুর শাখা থেকে রিসিভ করব' : 'e.g. Receive from Nawabpur branch'}
+          placeholder={lang === 'bn' ? 'যেমন: কাউন্টার থেকে রিসিভ করব' : 'e.g. Receive from the courier counter'}
         />
       </label>
     </div>

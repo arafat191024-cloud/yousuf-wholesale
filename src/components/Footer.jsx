@@ -7,6 +7,7 @@ import { useCatalog } from '../lib/useCatalog'
 import { SUPPORT } from '../lib/paymentConfig'
 import { FOOTER_CATEGORIES, categoryHref } from '../lib/storeNav'
 import { openHelpDesk } from '../lib/helpDesk'
+import { BRAND, BUSINESS_ADDRESS } from '../lib/brand'
 
 /** Edit this if the Facebook page URL changes. */
 const FACEBOOK_URL = 'https://facebook.com/yousufwholesale'
@@ -69,10 +70,9 @@ export function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200">
-            {bn ? 'সরাসরি আমদানিকারক' : 'Direct importer'}
+            {bn ? BRAND.eyebrowBn : BRAND.eyebrowEn}
           </p>
-          <p className="mt-2 text-xl font-extrabold tracking-tight">Yousuf Wholesale</p>
-          <p className="mt-1 text-sm font-semibold text-slate-300">{bn ? 'ইউসুফ হোলসেল' : 'Yousuf Enterprise'}</p>
+          <p className="mt-2 text-xl font-extrabold tracking-tight">{bn ? BRAND.bn : BRAND.en}</p>
           <p className="mt-3 text-sm leading-relaxed text-slate-300">
             {bn
               ? 'ঢাকার হার্ডওয়্যার বাজার থেকে কাস্টার হুইল, হ্যান্ডেল লক ও ক্যাবিনেট ফিটিংস পাইকারি সরবরাহ। দোকান, ফার্নিচার কারখানা ও ঠিকাদারদের জন্য গুদাম থেকে সারা বাংলাদেশে ডেলিভারি।'
@@ -128,9 +128,7 @@ export function Footer() {
             <p>
               <span className="font-bold text-white">{bn ? 'ঠিকানা' : 'Address'}</span>
               <br />
-              {bn
-                ? 'নবাবপুর / ধোলাইখাল ইন্ডাস্ট্রিয়াল মার্কেট, ঢাকা, বাংলাদেশ'
-                : 'Nawabpur / Dholaikhal Industrial Market, Dhaka, Bangladesh'}
+              {bn ? BUSINESS_ADDRESS.bn : BUSINESS_ADDRESS.en}
             </p>
           </div>
           <div className="mt-4 space-y-1 text-sm text-slate-300">
@@ -159,7 +157,7 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center">
           <p className="text-xs text-slate-400">
-            © {year} Yousuf Wholesale. {bn ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
+            © {year} {bn ? BRAND.bn : BRAND.en}. {bn ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
           </p>
           <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-white/5 px-3 py-1.5 text-xs font-bold text-amber-100">
             <BadgeCheck className="h-4 w-4" aria-hidden="true" />

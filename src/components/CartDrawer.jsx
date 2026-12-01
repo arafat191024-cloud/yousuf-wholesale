@@ -3,9 +3,10 @@ import { useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useScrollLock } from '../lib/useScrollLock';
-import { formatTaka } from '../lib/format';
 import { EmptyState } from './EmptyState';
 import { CartLines } from './CartLines';
+import { CartOfferBanner } from './CartOfferBanner';
+import { CartSummary } from './CartSummary';
 import { useOverlayHistory } from '../lib/useOverlayHistory';
 
 export function CartDrawer() {
@@ -27,7 +28,7 @@ export function CartDrawer() {
 
   return (
     <div
-      className={`fixed inset-0 z-[60] transition-all duration-200 ease-out ${
+      className={`fixed inset-0 z-[60] overflow-hidden transition-all duration-200 ease-out ${
         open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       }`}
       aria-hidden={!open}
@@ -56,15 +57,17 @@ export function CartDrawer() {
           {cartItems.length === 0 ? (
             <EmptyState icon="🛒" title={t.cartEmpty} body={t.cartEmptyBody} />
           ) : (
-            <CartLines />
+            <>
+              <CartOfferBanner subtotal={totalAmount} lang={lang} />
+              <CartLines />
+            </>
           )}
         </div>
 
         {cartItems.length > 0 && (
           <div className="border-t border-slate-100 px-4 py-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-semibold text-ink">{t.total}</span>
-              <span className="text-xl font-extrabold text-ink">{formatTaka(totalAmount, lang)}</span>
+            <div className="mb-3">
+              <CartSummary />
             </div>
             <button
               type="button"

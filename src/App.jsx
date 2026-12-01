@@ -29,6 +29,7 @@ import AdminOrders from './pages/admin/AdminOrders';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminPos from './pages/admin/AdminPos';
 import AdminBanners from './pages/admin/AdminBanners';
+import AdminOffers from './pages/admin/AdminOffers';
 
 function Shell({ children }) {
   const location = useLocation();
@@ -100,6 +101,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <AdminBanners />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/offers"
+                  element={
+                    <ProtectedRoute>
+                      <AdminOffers />
                     </ProtectedRoute>
                   }
                 />

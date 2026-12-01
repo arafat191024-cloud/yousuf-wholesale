@@ -7,7 +7,9 @@ import { BackButton } from '../../components/BackButton';
 import { LanguageToggle } from '../../components/LanguageToggle';
 import { formatTaka } from '../../lib/format';
 import { needsTransactionId, paymentMethodLabel } from '../../lib/paymentConfig';
-import { productSearchText, productSeries, productSizes } from '../../lib/productMeta';
+import { isCasterWheel, productSearchText, productSeries, productSizes, quantityPackLabel } from '../../lib/productMeta';
+import { resolvePrice } from '../../lib/pricing';
+import { BRAND, BUSINESS_ADDRESS } from '../../lib/brand';
 import { QtyStepper } from '../../components/QtyStepper';
 import { DeliveryChannelFields } from '../../components/DeliveryChannelFields';
 import { deliveryChannelLabel } from '../../lib/deliveryChannels';
@@ -208,7 +210,11 @@ export default function AdminPos() {
           title: product.name,
           size: productSizes(product)[0] || '',
           series: productSeries(product),
-          unitPrice: Number(product.price) || 0,
+          unitPrice: resolvePrice(product).selling,
+          regularPrice: resolvePrice(product).regular,
+          isWheel: isCasterWheel(product),
+          categoryName: product.categories?.name || '',
+          categorySlug: product.categories?.slug || '',
           quantity: 1,
           image: product.image_url || '',
           productCode: product.product_code || '',
@@ -252,6 +258,10 @@ export default function AdminPos() {
       variantId: line.variantId,
       title: line.title,
       unitPrice: Number(line.unitPrice) || 0,
+      regularPrice: Number(line.regularPrice) || Number(line.unitPrice) || 0,
+      isWheel: Boolean(line.isWheel),
+      categoryName: line.categoryName || '',
+      categorySlug: line.categorySlug || '',
       quantity: line.quantity,
       productCode: line.productCode,
       image: line.image,
@@ -338,10 +348,11 @@ export default function AdminPos() {
       <html><head><title>${saved.number}</title>
       <style>body{font-family:sans-serif;padding:24px;color:#0f172a} table{width:100%;border-collapse:collapse} td,th{border:1px solid #e2e8f0;padding:8px;text-align:left} .total{text-align:right;font-size:18px;font-weight:700}</style>
       </head><body>
-      <h1>ইউসুফ এন্টারপ্রাইজ</h1>
+      <h1>${lang === 'bn' ? BRAND.bn : BRAND.en}</h1>
+      <p>${lang === 'bn' ? BUSINESS_ADDRESS.bn : BUSINESS_ADDRESS.en}</p>
       <p>${t.tracking}: ${saved.number}<br/>${saved.name || ''} · ${saved.phone || ''}<br/>${saved.address || ''}<br/>${t.transport}: ${deliveryChannelLabel(saved.deliveryChannel, lang) || '—'}<br/>${saved.transportNote || ''}</p>
       <table><thead><tr><th>${t.item}</th><th>${t.qty}</th><th>${t.line}</th></tr></thead><tbody>
-      ${saved.items.map((item) => `<tr><td>${item.title}</td><td>${item.quantity}</td><td>৳${item.unitPrice * item.quantity}</td></tr>`).join('')}
+      ${saved.items.map((item) => `<tr><td>${item.title}</td><td>${quantityPackLabel(item, item.quantity, lang)}</td><td>৳${item.unitPrice * item.quantity}</td></tr>`).join('')}
       </tbody></table>
       <p class="total">${t.total}: ৳${saved.total}</p>
       </body></html>`);
@@ -363,6 +374,7 @@ export default function AdminPos() {
             <Link to="/admin/orders" className="inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">{t.orders}</Link>
             <Link to="/admin/products" className="inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">{t.products}</Link>
             <Link to="/admin/banners" className="inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">{lang === 'bn' ? 'ব্যানার' : 'Banners'}</Link>
+            <Link to="/admin/offers" className="inline-flex h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold">{lang === 'bn' ? 'প্রোমোকোড' : 'Promo codes'}</Link>
             <LanguageToggle />
           </div>
         </div>
@@ -389,7 +401,7 @@ export default function AdminPos() {
                     <li key={product.id} className="flex items-center gap-3 py-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-ink">{product.name}</p>
-                        <p className="text-xs text-slate-500">{meta || '—'} · {formatTaka(product.price, lang)}</p>
+                        <p className="text-xs text-slate-500">{meta || '—'} · {formatTaka(resolvePrice(product).selling, lang)}</p>
                       </div>
                       <button type="button" onClick={() => addProduct(product)} className="inline-flex h-11 items-center rounded-xl bg-ink px-3 text-xs font-bold text-white">
                         + {t.add}

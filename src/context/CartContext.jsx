@@ -1,5 +1,17 @@
-import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { STOCK_EVENT } from '../lib/stockSync';
+import { supabase } from '../lib/supabaseClient';
+import { quotePromo, resolvePrice } from '../lib/pricing';
+import { isCasterWheel } from '../lib/productMeta';
+
+function readStoredPromo() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('wholesale_promo') || 'null');
+    return parsed && parsed.code ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 const CartContext = createContext();
 
@@ -14,6 +26,7 @@ function readStoredCart() {
 
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState(readStoredCart);
+  const [promo, setPromo] = useState(readStoredPromo);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [addedOpen, setAddedOpen] = useState(false);
@@ -26,6 +39,15 @@ export function CartProvider({ children }) {
       /* A full or blocked store must not take down the shop. */
     }
   }, [cartItems]);
+
+  useEffect(() => {
+    try {
+      if (promo) localStorage.setItem('wholesale_promo', JSON.stringify(promo));
+      else localStorage.removeItem('wholesale_promo');
+    } catch {
+      /* A blocked store must not take down checkout. */
+    }
+  }, [promo]);
 
   useEffect(() => {
     const onStock = (event) => {
@@ -53,11 +75,15 @@ export function CartProvider({ children }) {
     let safeQty = Math.max(1, Number(quantity) || 1);
     safeQty = Math.min(safeQty, stock);
     const itemKey = variant ? `${product.id}-${variant.id}` : `${product.id}-default`;
-    const unitPrice = Number(variant ? variant.price : product.price) || 0;
+    const quote = resolvePrice(product, variant);
+    const unitPrice = quote.selling;
     const title = variant ? `${product.name} (${variant.size})` : product.name;
     const image = product.image_url || '';
-    const lotSize = Math.max(1, Number(product.min_wholesale_qty) || 1);
+    const wheel = isCasterWheel(product);
+    const lotSize = wheel ? 1 : Math.max(1, Number(product.min_wholesale_qty) || 1);
     const size = variant?.size || '';
+    const categoryName = product.categories?.name || product.categoryName || '';
+    const categorySlug = product.categories?.slug || product.categorySlug || '';
 
     setCartItems((prev) => {
       const existing = prev.find((item) => item.key === itemKey);
@@ -69,9 +95,14 @@ export function CartProvider({ children }) {
                 ...item,
                 quantity: Math.min(nextQty, stock),
                 image: item.image || image,
+                unitPrice,
+                regularPrice: quote.regular,
                 lotSize,
                 size: item.size || size,
                 stock,
+                categoryName,
+                categorySlug,
+                isWheel: wheel,
               }
             : item
         );
@@ -84,12 +115,16 @@ export function CartProvider({ children }) {
           variantId: variant ? variant.id : null,
           title,
           unitPrice,
+          regularPrice: quote.regular,
           quantity: safeQty,
           productCode: product.product_code || '',
           image,
           lotSize,
           size,
           stock,
+          categoryName,
+          categorySlug,
+          isWheel: wheel,
         },
       ];
     });
@@ -98,12 +133,16 @@ export function CartProvider({ children }) {
       key: itemKey,
       title,
       unitPrice,
+      regularPrice: quote.regular,
       quantity: safeQty,
       image,
       lotSize,
       size,
       productCode: product.product_code || '',
       stock,
+      categoryName,
+      categorySlug,
+      isWheel: wheel,
     });
     setAddedOpen(true);
   }, []);
@@ -129,7 +168,38 @@ export function CartProvider({ children }) {
     );
   }, [removeFromCart]);
 
-  const clearCart = useCallback(() => setCartItems([]), []);
+  const clearCart = useCallback(() => {
+    setCartItems([]);
+    setPromo(null);
+  }, []);
+
+  const itemsRef = useRef(cartItems);
+  itemsRef.current = cartItems;
+
+  const applyPromo = useCallback(async (rawCode) => {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return { ok: false, reason: 'empty' };
+    const { data, error } = await supabase
+      .from('promo_codes')
+      .select('id, code, discount_type, discount_value, min_order_amount, max_discount, expires_at, is_active')
+      .eq('code', code)
+      .maybeSingle();
+    if (error) return { ok: false, reason: 'network' };
+    if (!data || data.is_active === false) return { ok: false, reason: 'invalid' };
+    if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) return { ok: false, reason: 'expired' };
+    const subtotal = itemsRef.current.reduce((acc, item) => {
+      const price = Number(item?.unitPrice);
+      const qty = Number(item?.quantity);
+      if (!Number.isFinite(price) || !Number.isFinite(qty)) return acc;
+      return acc + price * qty;
+    }, 0);
+    const quote = quotePromo(subtotal, data);
+    if (quote.blocked === 'min') return { ok: false, reason: 'min', min: quote.min };
+    setPromo(data);
+    return { ok: true, code: data.code, amount: quote.amount };
+  }, []);
+
+  const clearPromo = useCallback(() => setPromo(null), []);
 
   const totalAmount = useMemo(
     () => cartItems.reduce((acc, item) => {
@@ -140,6 +210,22 @@ export function CartProvider({ children }) {
     }, 0),
     [cartItems],
   );
+  const itemSavings = useMemo(
+    () => cartItems.reduce((acc, item) => {
+      const regular = Number(item?.regularPrice);
+      const selling = Number(item?.unitPrice);
+      const qty = Number(item?.quantity);
+      if (!Number.isFinite(regular) || !Number.isFinite(selling) || !Number.isFinite(qty)) return acc;
+      if (regular <= selling) return acc;
+      return acc + (regular - selling) * qty;
+    }, 0),
+    [cartItems],
+  );
+
+  const promoQuote = useMemo(() => quotePromo(totalAmount, promo), [promo, totalAmount]);
+  const promoDiscount = promoQuote.amount;
+  const grandTotal = Math.max(0, totalAmount - promoDiscount);
+
   const totalCount = useMemo(
     () => cartItems.reduce((acc, item) => {
       const qty = Number(item?.quantity);
@@ -156,6 +242,13 @@ export function CartProvider({ children }) {
       updateQuantity,
       clearCart,
       totalAmount,
+      itemSavings,
+      promo,
+      promoQuote,
+      promoDiscount,
+      grandTotal,
+      applyPromo,
+      clearPromo,
       totalCount,
       isCartOpen,
       setIsCartOpen,
@@ -163,7 +256,7 @@ export function CartProvider({ children }) {
       setAddedOpen,
       addedItem,
     }),
-    [addedItem, addedOpen, addToCart, cartItems, clearCart, isCartOpen, removeFromCart, totalAmount, totalCount, updateQuantity],
+    [addedItem, addedOpen, addToCart, applyPromo, cartItems, clearCart, clearPromo, grandTotal, isCartOpen, itemSavings, promo, promoDiscount, promoQuote, removeFromCart, totalAmount, totalCount, updateQuantity],
   );
 
   return (

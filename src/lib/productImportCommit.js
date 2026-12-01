@@ -58,7 +58,7 @@ async function ensureCategories(names) {
 }
 
 function productBody(row, categoryId, imageUrl) {
-  return {
+  const body = {
     name: row.name,
     category_id: categoryId || null,
     product_code: row.productCode || null,
@@ -71,11 +71,13 @@ function productBody(row, categoryId, imageUrl) {
     size: row.size || null,
     is_active: true,
   }
+  if (row.discountPrice !== undefined) body.discount_price = row.discountPrice
+  return body
 }
 
 async function writeRows(rows, mode) {
   let payload = rows.map((row) => row.body)
-  const optional = ['series', 'size']
+  const optional = ['series', 'size', 'discount_price']
   const run = async (body, single) => {
     const query = supabase.from('products')
     if (mode === 'update') return query.update(body).eq('id', single.id).select('id')

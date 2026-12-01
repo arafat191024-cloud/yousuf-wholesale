@@ -7,16 +7,17 @@ const HEADER_ALIASES = [
   ['series', ['series', 'সিরিজ']],
   ['size', ['size', 'সাইজ', 'মাপ']],
   ['code', ['product code', 'item code', 'sku', 'এসকেইউ', 'পণ্য কোড', 'কোড', 'code']],
-  ['price', ['wholesale price', 'unit price', 'price', 'rate', 'পাইকারি দর', 'পাইকারি মূল্য', 'দাম', 'দর', 'মূল্য', 'রেট']],
+  ['price', ['wholesale price', 'regular price', 'unit price', 'price', 'rate', 'পাইকারি দর', 'পাইকারি মূল্য', 'নিয়মিত মূল্য', 'দাম', 'দর', 'মূল্য', 'রেট']],
+  ['discount', ['discount price', 'sale price', 'offer price', 'ছাড়মূল্য', 'ছাড় মূল্য', 'discount']],
   ['stock', ['opening stock', 'stock qty', 'stock', 'quantity', 'qty', 'স্টক', 'মজুদ']],
   ['minLot', ['min wholesale', 'min lot', 'minimum lot', 'minimum', 'মিনিমাম লট', 'ন্যূনতম লট', 'ন্যূনতম', 'মিন লট', 'lot']],
   ['description', ['description', 'details', 'বিবরণ', 'বর্ণনা']],
 ]
 
 const SAMPLE_ROWS = [
-  ['পণ্যের নাম | Product Name', 'ক্যাটাগরি | Category', 'সিরিজ | Series', 'সাইজ | Size', 'এসকেইউ | SKU', 'দাম | Price', 'স্টক | Stock', 'মিনিমাম লট | Min Lot', 'বিবরণ | Description', 'ছবির লিংক | Image URL'],
-  ['2\'\' Black PVC Heavy Duty Caster 4 pcs', 'Caster Wheels', 'Black PVC', '2"', 'BLK-PVC-2', 500, 40, 4, '2 break + 2 non-break', ''],
-  ['3\'\' SB White Nylon Heavy Duty Caster 4 pcs', 'Caster Wheels', 'SB White Nylon', '3"', 'NYL-WHT-3', 1200, 24, 4, '2 break + 2 non-break', ''],
+  ['পণ্যের নাম | Product Name', 'ক্যাটাগরি | Category', 'সিরিজ | Series', 'সাইজ | Size', 'এসকেইউ | SKU', 'দাম | Price', 'ছাড়মূল্য | Discount Price', 'স্টক | Stock', 'মিনিমাম লট | Min Lot', 'বিবরণ | Description', 'ছবির লিংক | Image URL'],
+  ['2\'\' Black PVC Heavy Duty Caster 4 pcs', 'Caster Wheels', 'Black PVC', '2"', 'BLK-PVC-2', 500, 450, 40, 4, '2 break + 2 non-break', ''],
+  ['3\'\' SB White Nylon Heavy Duty Caster 4 pcs', 'Caster Wheels', 'SB White Nylon', '3"', 'NYL-WHT-3', 1200, '', 24, 4, '2 break + 2 non-break', ''],
 ]
 
 function normHeader(value) {
@@ -264,13 +265,16 @@ export async function parseProductFile(buffer, filename = 'products.xlsx') {
     const imageUrl = httpUrl(cell(source, columns.image))
     const explicitCode = String(cell(source, columns.code) || '').trim()
     const price = columns.price === undefined ? null : parseNumber(cell(source, columns.price))
+    const discountPrice = columns.discount === undefined ? undefined : parseNumber(cell(source, columns.discount))
     const stock = columns.stock === undefined ? null : parseNumber(cell(source, columns.stock))
     const minLot = columns.minLot === undefined ? null : parseNumber(cell(source, columns.minLot))
-    const blank = !name && !categoryName && !seriesCell && !size && price == null && !explicitCode && !description && !imageUrl
+    const blank = !name && !categoryName && !seriesCell && !size && price == null && discountPrice == null && !explicitCode && !description && !imageUrl
     if (blank) continue
     const issues = []
     if (!name) issues.push('name')
     if (price == null || price < 0) issues.push('price')
+    const cleanDiscount = discountPrice != null && discountPrice <= 0 ? null : discountPrice
+    if (cleanDiscount != null && cleanDiscount >= price) issues.push('discount')
     const seed = [series || categoryName, size].filter(Boolean).join(' ') || name || `row-${index + 1}`
     let productCode = explicitCode
     if (!productCode) {
@@ -289,6 +293,7 @@ export async function parseProductFile(buffer, filename = 'products.xlsx') {
       productCode,
       codeFromFile: Boolean(explicitCode),
       price,
+      discountPrice: columns.discount === undefined ? undefined : cleanDiscount,
       stock: stock == null ? null : Math.max(0, Math.round(stock)),
       minLot: minLot == null ? null : Math.max(1, Math.round(minLot)),
       description,
@@ -311,7 +316,7 @@ export async function parseProductFile(buffer, filename = 'products.xlsx') {
 export async function downloadSampleTemplate() {
   const XLSX = await import('xlsx')
   const sheet = XLSX.utils.aoa_to_sheet(SAMPLE_ROWS)
-  sheet['!cols'] = [42, 24, 22, 12, 16, 14, 12, 18, 32, 36].map((wch) => ({ wch }))
+  sheet['!cols'] = [42, 24, 22, 12, 16, 14, 18, 12, 18, 32, 36].map((wch) => ({ wch }))
   const book = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(book, sheet, 'Products')
   XLSX.writeFile(book, 'yousuf-product-sample.xlsx')

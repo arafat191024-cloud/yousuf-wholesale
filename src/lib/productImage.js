@@ -315,3 +315,45 @@ export async function uploadProductImage(file, onProgress) {
   report(100)
   return { url, bytes: webp.size, path }
 }
+
+export async function uploadReceiptImage(file) {
+  if (!isImageFile(file)) throw fail('NOT_IMAGE')
+  const source = await decodeFile(file)
+  try {
+    const { width: naturalW, height: naturalH } = sourceSize(source)
+    if (!naturalW || !naturalH) throw fail('DECODE')
+    const scale = Math.min(1, 1600 / naturalW, 1600 / naturalH)
+    const width = Math.max(1, Math.round(naturalW * scale))
+    const height = Math.max(1, Math.round(naturalH * scale))
+    const canvas = sizedCanvas(source, width, height)
+    let quality = 0.82
+    let blob = null
+    try {
+      while (quality >= 0.45) {
+        blob = await canvasToBlob(canvas, quality)
+        if (blob && blob.size <= 450 * 1024) break
+        quality -= 0.08
+      }
+    } finally {
+      releaseCanvas(canvas)
+    }
+    if (!blob) throw fail('WEBP')
+    const webp = new File([blob], `${cleanFileName(file.name)}.webp`, { type: 'image/webp' })
+    const path = `receipts/${Date.now()}-${cleanFileName(file.name)}.webp`
+    const { error } = await supabase.storage.from('payment-receipts').upload(path, webp, {
+      cacheControl: '31536000',
+      upsert: false,
+      contentType: 'image/webp',
+    })
+    if (error) {
+      console.error(error)
+      throw fail('STORAGE')
+    }
+    const { data } = supabase.storage.from('payment-receipts').getPublicUrl(path)
+    const url = data?.publicUrl || ''
+    if (!url.startsWith('http')) throw fail('STORAGE')
+    return { url, bytes: webp.size, path }
+  } finally {
+    source.close?.()
+  }
+}

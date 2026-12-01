@@ -6,7 +6,7 @@ export const translations = {
   bn: {
     shopName: 'ইউসুফ এন্টারপ্রাইজ',
     tagline: 'প্রিমিয়াম হুইল, তালা ও হ্যান্ডেল — পাইকারি সরবরাহ',
-    location: 'ইউসুফ এন্টারপ্রাইজ — কারওয়ান বাজার, ঢাকা',
+    location: 'ইউসুফ এন্টারপ্রাইজ — ৫৬, কাব্যকস সুপার মার্কেট, কারওয়ান বাজার, ঢাকা',
     importer: 'সরাসরি আমদানিকারক',
     categories: 'ক্যাটাগরি সমূহ',
     navCategories: 'ক্যাটাগরি',
@@ -84,7 +84,7 @@ export const translations = {
     continueShopping: 'আরো প্রোডাক্ট দেখুন',
     proceedCheckout: 'সরাসরি অর্ডার করুন',
     pcs: 'পিস',
-    minLot: 'ন্যূনতম লট',
+    minLot: 'সর্বনিম্ন লট',
     ordersTitle: 'অর্ডার ইতিহাস',
     ordersEmpty: 'এখনো কোনো অর্ডার নেই',
     ordersEmptyBody: 'লগইন করে রাখা অর্ডার এখানে দেখা যাবে। অর্ডার দিলেও ফোন নম্বর দিয়ে খুঁজে দেখতে পারবেন।',
@@ -147,8 +147,8 @@ export const translations = {
   en: {
     shopName: 'Yousuf Enterprise',
     tagline: 'Premium wheels, locks and handles — wholesale supply',
-    location: 'Yousuf Enterprise — Karwan Bazar, Dhaka',
-    importer: 'Direct importer',
+    location: 'Yousuf Enterprise — 56, Kabboks Super Market, Karwan Bazar, Dhaka',
+    importer: 'DIRECT IMPORTER',
     categories: 'Categories',
     navCategories: 'Categories',
     viewProducts: 'View products',

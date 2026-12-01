@@ -6,6 +6,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { EmptyState } from '../components/EmptyState'
 import { isPaymentFailed, isPaymentVerified, paymentMethodLabel } from '../lib/paymentConfig'
 import { orderStatusLabel, formatTaka } from '../lib/format'
+import { quantityPackLabel } from '../lib/productMeta'
 import { BackButton } from '../components/BackButton'
 import { scrollFieldIntoView } from '../lib/keyboardSafe'
 
@@ -53,7 +54,7 @@ function OrderCard({ order, lang, t }) {
           {items.map((item, idx) => (
             <li key={item.key || idx} className="flex justify-between gap-3 py-2">
               <span className="text-slate-700">{item.title}</span>
-              <span className="shrink-0 font-semibold">{item.quantity} × ৳{item.unitPrice}</span>
+              <span className="shrink-0 text-right font-semibold">{quantityPackLabel(item, item.quantity, lang)} × ৳{item.unitPrice}</span>
             </li>
           ))}
         </ul>

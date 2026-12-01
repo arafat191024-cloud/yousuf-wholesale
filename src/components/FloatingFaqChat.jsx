@@ -49,8 +49,8 @@ const GREETING = {
 }
 
 const WA_TEXT = {
-  bn: 'আসসালামু আলাইকুম! আমি Yousuf Wholesale থেকে পাইকারি অর্ডার নিয়ে কথা বলতে চাই।',
-  en: 'Assalamu alaikum! I would like to talk about a wholesale order from Yousuf Wholesale.',
+  bn: 'আসসালামু আলাইকুম! আমি ইউসুফ এন্টারপ্রাইজ থেকে পাইকারি অর্ডার নিয়ে কথা বলতে চাই।',
+  en: 'Assalamu alaikum! I would like to talk about a wholesale order from Yousuf Enterprise.',
 }
 
 function TypingBubble() {
@@ -139,7 +139,7 @@ export function FloatingFaqChat() {
       {open && (
         <section
           role="dialog"
-          aria-label={bn ? 'Yousuf Wholesale হেল্প ডেস্ক' : 'Yousuf Wholesale help desk'}
+          aria-label={bn ? 'ইউসুফ এন্টারপ্রাইজ হেল্প ডেস্ক' : 'Yousuf Enterprise help desk'}
           className="flex max-h-[min(26rem,calc(100dvh-26rem))] w-[min(100vw-2rem,24rem)] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl md:max-h-[min(32rem,calc(100dvh-8rem))]"
         >
           <header className="flex items-center justify-between gap-3 border-b border-slate-100 bg-ink px-4 py-3 text-white">
@@ -149,7 +149,7 @@ export function FloatingFaqChat() {
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold">Yousuf Wholesale হেল্প ডেস্ক</p>
+                <p className="truncate text-sm font-extrabold">{bn ? 'ইউসুফ এন্টারপ্রাইজ হেল্প ডেস্ক' : 'Yousuf Enterprise help desk'}</p>
                 <p className="text-[11px] font-semibold text-emerald-300">{bn ? 'অনলাইন' : 'Online'}</p>
               </div>
             </div>

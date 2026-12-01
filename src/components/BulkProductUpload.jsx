@@ -33,6 +33,7 @@ const copy = {
     ready: 'ঠিক আছে',
     needName: 'নাম নেই',
     needPrice: 'দাম নেই',
+    needDiscount: 'ছাড়মূল্য নিয়মিত দামের চেয়ে কম হতে হবে',
     empty: 'ফাইলে যোগ্য পণ্য নেই।',
     cancel: 'বাতিল',
     confirmReplace: 'সব পণ্য বদলান',
@@ -72,6 +73,7 @@ const copy = {
     ready: 'Ready',
     needName: 'Missing name',
     needPrice: 'Missing price',
+    needDiscount: 'Discount price must be below the regular price',
     empty: 'No valid products in this file.',
     cancel: 'Cancel',
     confirmReplace: 'Replace all products',
@@ -95,6 +97,7 @@ function issueLabel(row, t) {
   if (row.valid) return t.ready
   if (row.issues.includes('name')) return t.needName
   if (row.issues.includes('price')) return t.needPrice
+  if (row.issues.includes('discount')) return t.needDiscount
   return t.needPrice
 }
 
@@ -316,7 +319,10 @@ export function BulkProductUpload({ lang, open, onClose, onDone }) {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-extrabold text-ink">{row.name || '—'}</p>
                         <p className="mt-1 text-xs text-slate-500">{[row.categoryName, row.series, row.size].filter(Boolean).join(' · ') || '—'}</p>
-                        <p className="mt-1 text-sm font-extrabold text-ink">{row.price == null ? '—' : `৳${row.price}`}</p>
+                        <p className="mt-1 text-sm font-extrabold text-ink">
+                          {row.price == null ? '—' : `৳${row.price}`}
+                          {row.discountPrice > 0 && <span className="ml-1 text-xs font-bold text-rose-600">৳{row.discountPrice}</span>}
+                        </p>
                       </div>
                     </div>
                     <p className={`mt-2 inline-flex rounded-full px-2 py-1 text-[11px] font-extrabold ${row.valid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>

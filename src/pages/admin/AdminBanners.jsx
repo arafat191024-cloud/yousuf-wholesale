@@ -167,6 +167,7 @@ export default function AdminBanners() {
             <Link to="/admin/orders" className={actionBtn}>{t.orders}</Link>
             <Link to="/admin/products" className={actionBtn}>{t.products}</Link>
             <Link to="/admin/pos" className={actionBtn}>{t.memo}</Link>
+            <Link to="/admin/offers" className={actionBtn}>{lang === 'bn' ? 'প্রোমোকোড' : 'Promo codes'}</Link>
             <LanguageToggle />
           </div>
         </div>

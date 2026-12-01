@@ -51,6 +51,7 @@ create table if not exists public.products (
   product_code text,
   description text,
   price numeric(12,2) not null default 0,
+  discount_price numeric(12,2),
   stock integer not null default 0,
   min_wholesale_qty integer not null default 1,
   image_url text,
@@ -91,6 +92,8 @@ create table if not exists public.orders (
   status text not null default 'pending', -- pending|confirmed|processing|shipped|delivered|cancelled
   subtotal numeric(12,2) not null default 0,
   delivery_charge numeric(12,2) not null default 0,
+  promo_code text,
+  promo_discount numeric(12,2) not null default 0,
   total_amount numeric(12,2) not null default 0,
   delivery_address text,
   shipping_address text,
@@ -104,6 +107,7 @@ create table if not exists public.orders (
   transaction_id text,
   sender_number text,
   payment_reference text,
+  receipt_image_url text,
   items jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
@@ -216,3 +220,55 @@ create policy "order_items_insert" on public.order_items
       where o.id = order_id and o.user_id = auth.uid()
     )
   );
+
+-- PROMO CODES: shoppers can read active codes; admins manage them
+create table if not exists public.promo_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  discount_type text not null check (discount_type in ('fixed', 'percentage')),
+  discount_value numeric(12,2) not null check (discount_value > 0),
+  min_order_amount numeric(12,2) not null default 0,
+  max_discount numeric(12,2),
+  expires_at timestamptz,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.promo_code_upper()
+returns trigger as $$
+begin
+  new.code = upper(trim(new.code));
+  return new;
+end;
+$$ language plpgsql;
+
+drop trigger if exists promo_codes_upper on public.promo_codes;
+create trigger promo_codes_upper
+  before insert or update on public.promo_codes
+  for each row execute procedure public.promo_code_upper();
+
+alter table public.promo_codes enable row level security;
+create policy "promo_read" on public.promo_codes
+  for select using (is_active = true or public.is_admin());
+create policy "promo_admin_write" on public.promo_codes
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- SITE SETTINGS (cart threshold offer)
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;
+create policy "settings_read" on public.site_settings
+  for select using (true);
+create policy "settings_admin_write" on public.site_settings
+  for all using (public.is_admin()) with check (public.is_admin());
+
+insert into public.site_settings (key, value)
+values (
+  'cart_offer',
+  '{"is_active": false, "threshold_amount": 2000, "offer_title_bn": "ফ্রি ডেলিভারি", "offer_title_en": "Free Delivery"}'::jsonb
+)
+on conflict (key) do nothing;

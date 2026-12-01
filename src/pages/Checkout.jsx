@@ -7,13 +7,16 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { BackButton } from '../components/BackButton'
 import { CartLines } from '../components/CartLines'
+import { CartOfferBanner } from '../components/CartOfferBanner'
+import { CartSummary } from '../components/CartSummary'
+import { ReceiptUploader } from '../components/ReceiptUploader'
 import { EmptyState } from '../components/EmptyState'
 import { SearchableSelect } from '../components/SearchableSelect'
 import { DeliveryChannelFields } from '../components/DeliveryChannelFields'
-import { formatTaka } from '../lib/format'
 import { districtOptions, upazilaOptions } from '../data/bangladeshGeo'
 import { formatShippingAddress } from '../lib/deliveryChannels'
 import { insertOrder } from '../lib/orderInsert'
+import { uploadReceiptImage } from '../lib/productImage'
 import {
   PAYMENT_ACCOUNTS,
   accountDisplayName,
@@ -46,7 +49,7 @@ function handleInputFocus(e) {
 }
 
 export function Checkout() {
-  const { cartItems, totalAmount, clearCart } = useCart()
+  const { cartItems, totalAmount, grandTotal, promo, promoDiscount, clearCart } = useCart()
   const { lang, t } = useLanguage()
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -63,6 +66,7 @@ export function Checkout() {
   const [transactionId, setTransactionId] = useState('')
   const [senderNumber, setSenderNumber] = useState('')
   const [paymentReference, setPaymentReference] = useState('')
+  const [receiptFile, setReceiptFile] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [orderSuccess, setOrderSuccess] = useState(null)
 
@@ -90,6 +94,8 @@ export function Checkout() {
   }, [orderSuccess])
 
   const showPrepaid = needsTransactionId(paymentMethod)
+  const isBank = paymentMethod === 'bank'
+  const isBkash = paymentMethod === 'bkash' || paymentMethod === 'nagad'
   const fieldClass = 'h-11 w-full rounded-xl border border-slate-200/80 bg-white px-3 text-sm outline-none transition-all duration-200 ease-out focus:border-ink focus:shadow-sm'
   const districts = useMemo(() => districtOptions(lang), [lang])
   const areas = useMemo(() => upazilaOptions(district, lang), [district, lang])
@@ -111,11 +117,11 @@ export function Checkout() {
       toast.error(t.phoneMissing)
       return
     }
-    if (showPrepaid && !transactionId.trim()) {
+    if (isBkash && !transactionId.trim()) {
       toast.error(t.trxMissing)
       return
     }
-    if (showPrepaid && !senderNumber.trim()) {
+    if (isBkash && !senderNumber.trim()) {
       toast.error(t.senderMissing)
       return
     }
@@ -143,6 +149,18 @@ export function Checkout() {
         throw stockError
       }
 
+      let receiptUrl = null
+      if (isBank && receiptFile) {
+        try {
+          const uploaded = await uploadReceiptImage(receiptFile)
+          receiptUrl = uploaded.url
+        } catch (uploadError) {
+          console.error(uploadError)
+          toast.error(lang === 'bn' ? 'রিসিটের ছবি আপলোড হয়নি। আবার চেষ্টা করুন।' : 'The receipt photo could not be uploaded. Try again.')
+          return
+        }
+      }
+
       const generatedOrderNumber = 'YE-' + Math.floor(100000 + Math.random() * 900000)
       const { data: sessionData } = await supabase.auth.getSession()
       const userId = sessionData?.session?.user?.id || null
@@ -157,13 +175,16 @@ export function Checkout() {
         delivery_channel: deliveryChannel,
         transport_note: transportNote.trim() || null,
         subtotal: totalAmount,
-        total_amount: totalAmount,
+        promo_code: promoDiscount > 0 ? promo?.code || null : null,
+        promo_discount: promoDiscount,
+        total_amount: grandTotal,
         status: 'pending',
         payment_method: paymentMethod,
         payment_status: 'pending',
-        transaction_id: showPrepaid ? transactionId.trim() : null,
-        sender_number: showPrepaid ? senderNumber.trim() : null,
+        transaction_id: showPrepaid ? transactionId.trim() || null : null,
+        sender_number: isBkash ? senderNumber.trim() : (isBank ? senderNumber.trim() || null : null),
         payment_reference: paymentReference.trim() || null,
+        receipt_image_url: receiptUrl,
         items,
       }
       if (userId) payload.user_id = userId
@@ -190,7 +211,7 @@ export function Checkout() {
         recent.unshift({
           order_number: orderNumber,
           phone: customerPhone.trim(),
-          total_amount: totalAmount,
+          total_amount: grandTotal,
           payment_method: paymentMethod,
           transaction_id: showPrepaid ? transactionId.trim() : null,
           sender_number: showPrepaid ? senderNumber.trim() : null,
@@ -210,6 +231,7 @@ export function Checkout() {
       setTransactionId('')
       setSenderNumber('')
       setPaymentReference('')
+      setReceiptFile(null)
     } catch (err) {
       console.error(err)
       toast.error(t.orderError)
@@ -276,12 +298,14 @@ export function Checkout() {
       <h1 className="mt-4 hidden text-2xl font-extrabold tracking-tight text-ink md:block">{t.checkoutTitle}</h1>
 
       <form onSubmit={handleCheckout} className="mt-5 grid gap-4">
-        <section className="premium-card rounded-3xl p-4">
+        <section className="premium-card min-w-0 rounded-3xl p-4">
           <h2 className="text-sm font-extrabold text-ink">{t.reviewSection}</h2>
+          <div className="mt-3">
+            <CartOfferBanner subtotal={totalAmount} lang={lang} />
+          </div>
           <CartLines />
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className="text-sm font-semibold">{t.total}</span>
-            <span className="text-xl font-extrabold">{formatTaka(totalAmount, lang)}</span>
+          <div className="mt-3 border-t border-slate-100 pt-3">
+            <CartSummary />
           </div>
         </section>
 
@@ -384,12 +408,19 @@ export function Checkout() {
                 </div>
               )}
 
-              <label className="mt-3 block text-xs font-bold text-slate-600">{t.trxId}</label>
-              <input className={`${fieldClass} mt-1 font-mono`} value={transactionId} onChange={(e) => setTransactionId(e.target.value)} onFocus={handleInputFocus} placeholder={t.trxPlaceholder} required />
-              <label className="mt-2 block text-xs font-bold text-slate-600">{t.senderNumber}</label>
-              <input className={`${fieldClass} mt-1`} type="tel" value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)} onFocus={handleInputFocus} placeholder={t.senderPlaceholder} required />
-              <label className="mt-2 block text-xs font-bold text-slate-600">{t.receiptRef}</label>
-              <input className={`${fieldClass} mt-1`} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} onFocus={handleInputFocus} placeholder={t.receiptPlaceholder} />
+              <label className="mt-3 block text-xs font-bold text-slate-600">
+                {isBank ? (lang === 'bn' ? 'লেনদেন নম্বর (ঐচ্ছিক)' : 'Transaction ID (Optional)') : t.trxId}
+              </label>
+              <input className={`${fieldClass} mt-1 font-mono`} value={transactionId} onChange={(e) => setTransactionId(e.target.value)} onFocus={handleInputFocus} placeholder={t.trxPlaceholder} required={isBkash} />
+              <label className="mt-2 block text-xs font-bold text-slate-600">
+                {isBank ? (lang === 'bn' ? 'প্রেরকের নম্বর (ঐচ্ছিক)' : 'Sender number (Optional)') : t.senderNumber}
+              </label>
+              <input className={`${fieldClass} mt-1`} type="tel" value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)} onFocus={handleInputFocus} placeholder={t.senderPlaceholder} required={isBkash} />
+              <label className="mt-2 block text-xs font-bold text-slate-600">
+                {isBank ? (lang === 'bn' ? 'রিসিট বা স্লিপ নম্বর (ঐচ্ছিক)' : 'Receipt / Slip Number (Optional)') : t.receiptRef}
+              </label>
+              <input className={`${fieldClass} mt-1`} value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} onFocus={handleInputFocus} placeholder={isBank ? (lang === 'bn' ? 'স্লিপ নম্বর' : 'Slip number') : t.receiptPlaceholder} />
+              {isBank && <ReceiptUploader lang={lang} file={receiptFile} onFile={setReceiptFile} disabled={submitting} />}
             </div>
           )}
         </section>

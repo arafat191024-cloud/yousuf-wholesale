@@ -4,11 +4,12 @@ import { useLanguage } from '../context/LanguageContext'
 import { useScrollLock } from '../lib/useScrollLock'
 import { formatTaka } from '../lib/format'
 import { fallbackImage } from '../lib/catalog'
+import { minLotText, priceUnitLabel, quantityPackLabel } from '../lib/productMeta'
 import { useOverlayHistory } from '../lib/useOverlayHistory'
 
 export function AddedSheet() {
   const navigate = useNavigate()
-  const { addedOpen, setAddedOpen, addedItem, cartItems, updateQuantity, totalAmount, setIsCartOpen } = useCart()
+  const { addedOpen, setAddedOpen, addedItem, cartItems, updateQuantity, grandTotal, setIsCartOpen } = useCart()
   const { lang, t } = useLanguage()
   const closeSheet = useOverlayHistory(Boolean(addedOpen && addedItem), () => setAddedOpen(false))
   useScrollLock(addedOpen)
@@ -68,12 +69,16 @@ export function AddedSheet() {
               {addedItem.productCode && (
                 <p className="mt-1 text-[11px] font-semibold text-slate-500">{addedItem.productCode}</p>
               )}
-              <p className="mt-1 text-sm font-bold text-ink">
-                {formatTaka(unitPrice, lang)} <span className="text-xs font-semibold text-slate-500">{t.perPiece}</span>
+              <p className="mt-1 text-sm font-bold leading-snug text-ink break-words">
+                {formatTaka(unitPrice, lang)}
+                {Number(addedItem.regularPrice) > Number(unitPrice) && (
+                  <span className="ml-1 text-xs font-semibold text-gray-400 line-through">{formatTaka(addedItem.regularPrice, lang)}</span>
+                )}
+                <span className="text-xs font-semibold text-slate-500"> {priceUnitLabel(addedItem, lang)}</span>
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {t.minLot}: {addedItem.lotSize} {t.pcs}
-                {addedItem.size ? ` · ${addedItem.size}` : ''}
+                {t.minLot}: {minLotText(addedItem, addedItem.lotSize, lang)}
+                {' · '}{quantityPackLabel(line || addedItem, quantity || addedItem.quantity, lang)}
               </p>
             </div>
           </div>
@@ -110,7 +115,7 @@ export function AddedSheet() {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm text-slate-300">{t.total}</span>
-              <span className="text-xl font-extrabold">{formatTaka(totalAmount, lang)}</span>
+              <span className="text-xl font-extrabold">{formatTaka(grandTotal, lang)}</span>
             </div>
           </div>
         </div>

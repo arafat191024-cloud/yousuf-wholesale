@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient'
 
-const OPTIONAL_COLUMNS = ['sender_number', 'delivery_channel', 'transport_note', 'shipping_address']
+const OPTIONAL_COLUMNS = ['sender_number', 'delivery_channel', 'transport_note', 'shipping_address', 'promo_code', 'promo_discount', 'receipt_image_url']
+const OPTIONAL_PRODUCT_COLUMNS = ['series', 'size', 'discount_price']
 
 function without(payload, keys) {
   const next = { ...payload }
@@ -43,22 +44,28 @@ export async function insertOrder(payload) {
   return last
 }
 
-export async function updateProductRow(id, payload) {
+async function writeProduct(mode, id, payload) {
   let body = { ...payload }
-  let last = await supabase.from('products').update(body).eq('id', id).select('*, categories(name)').single()
-  if (last.error && /series|size/i.test(last.error.message || '')) {
-    body = without(body, ['series', 'size'])
-    last = await supabase.from('products').update(body).eq('id', id).select('*, categories(name)').single()
+  const run = () => (
+    mode === 'update'
+      ? supabase.from('products').update(body).eq('id', id).select('*, categories(name)').single()
+      : supabase.from('products').insert([body]).select('*, categories(name)').single()
+  )
+  let last = await run()
+  for (const column of OPTIONAL_PRODUCT_COLUMNS) {
+    if (!last.error) break
+    const message = `${last.error.message || ''} ${last.error.details || ''}`
+    if (!new RegExp(column, 'i').test(message)) continue
+    body = without(body, [column])
+    last = await run()
   }
   return last
 }
 
-export async function insertProductRow(payload) {
-  let body = { ...payload }
-  let last = await supabase.from('products').insert([body]).select('*, categories(name)').single()
-  if (last.error && /series|size/i.test(last.error.message || '')) {
-    body = without(body, ['series', 'size'])
-    last = await supabase.from('products').insert([body]).select('*, categories(name)').single()
-  }
-  return last
+export function updateProductRow(id, payload) {
+  return writeProduct('update', id, payload)
+}
+
+export function insertProductRow(payload) {
+  return writeProduct('insert', null, payload)
 }

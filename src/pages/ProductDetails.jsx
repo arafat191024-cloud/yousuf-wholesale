@@ -6,7 +6,9 @@ import { useLanguage } from '../context/LanguageContext'
 import { useCatalog, fetchProductById } from '../lib/useCatalog'
 import { categoryCopy, fallbackImage } from '../lib/catalog'
 import { formatTaka } from '../lib/format'
-import { availableUnits, priceUnitLabel, productSeries, productSizes } from '../lib/productMeta'
+import { resolvePrice } from '../lib/pricing'
+import { availableUnits, isCasterWheel, minLotText, productSeries, productSizes, quantityPackLabel } from '../lib/productMeta'
+import { SellingPrice } from '../components/SellingPrice'
 import { useScrollLock } from '../lib/useScrollLock'
 import { QtyStepper } from '../components/QtyStepper'
 import { EmptyState } from '../components/EmptyState'
@@ -65,14 +67,15 @@ export function ProductDetails() {
 
   const variants = product?.product_variants || []
   const variant = variants.find((item) => item.id === variantId) || variants[0] || null
-  const lotSize = Math.max(1, Number(product?.min_wholesale_qty) || 1)
+  const wheel = isCasterWheel(product)
+  const lotSize = wheel ? 1 : Math.max(1, Number(product?.min_wholesale_qty) || 1)
   const preparedFor = useRef(null)
 
   useEffect(() => {
     if (!product || preparedFor.current === product.id) return
     preparedFor.current = product.id
     setVariantId((product.product_variants || [])[0]?.id || null)
-    setQty(Math.max(1, Number(product.min_wholesale_qty) || 1))
+    setQty(isCasterWheel(product) ? 1 : Math.max(1, Number(product.min_wholesale_qty) || 1))
   }, [product])
 
   useEffect(() => {
@@ -97,12 +100,11 @@ export function ProductDetails() {
   const categorySlug = categoryRow?.slug || product?.categories?.slug || ''
   const series = product ? productSeries(product) : ''
   const sizes = product ? productSizes(product) : []
-  const price = variant ? variant.price : product?.price
+  const quote = resolvePrice(product, variant)
   const stockQty = product ? availableUnits(product, variant && variants.length ? variant : null) : 0
   const inStock = stockQty > 0
-  const unitLabel = product ? priceUnitLabel(product, lang) : ''
   const image = product?.image_url || fallbackImage(categorySlug)
-  const unitPrice = Number(price || 0)
+  const unitPrice = quote.selling
   const lotTotal = unitPrice * lotSize
   const lineTotal = unitPrice * Math.max(1, Number(qty) || 1)
   const description = String(product?.description || '').trim()
@@ -237,12 +239,11 @@ export function ProductDetails() {
 
           <div className="mt-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             <p className="text-[11px] font-bold uppercase tracking-wide text-brass">{t.wholesaleRate}</p>
-            <p className="mt-1 text-3xl font-extrabold text-ink">
-              {formatTaka(unitPrice, lang)}
-              <span className="ml-1 text-sm font-semibold text-slate-500">{unitLabel}</span>
-            </p>
+            <div className="mt-1">
+              <SellingPrice product={product} variant={variant} lang={lang} prominent />
+            </div>
             <p className="mt-2 text-sm text-slate-600">
-              {t.minLot}: <span className="font-bold text-ink">{lotSize} {t.pcs}</span>
+              {t.minLot}: <span className="font-bold text-ink">{minLotText(product, lotSize, lang)}</span>
             </p>
             <p className="mt-1 text-sm text-slate-600">
               {t.lotCalc}: {lotSize} × {formatTaka(unitPrice, lang)} = <span className="font-extrabold text-ink">{formatTaka(lotTotal, lang)}</span>
@@ -290,7 +291,7 @@ export function ProductDetails() {
           )}
 
           <div className="mt-5">
-            <p className="mb-2 text-xs font-bold text-slate-600">{t.quantity}</p>
+            <p className="mb-2 text-xs font-bold text-slate-600">{wheel ? (lang === 'bn' ? 'পরিমাণ (সেট)' : 'Quantity (sets)') : t.quantity}</p>
             <QtyStepper
               value={qty}
               min={1}
@@ -299,6 +300,9 @@ export function ProductDetails() {
               lang={lang}
               disabled={!inStock}
             />
+            {wheel && (
+              <p className="mt-2 text-sm font-bold text-ink">{quantityPackLabel(product, qty, lang)}</p>
+            )}
           </div>
 
           <div
@@ -334,8 +338,8 @@ export function ProductDetails() {
             ) : (
               <ul className="mt-3 space-y-2">
                 {related.map((item) => {
-                  const itemPrice = (item.product_variants || [])[0]?.price ?? item.price
                   const thumb = item.image_url || fallbackImage(categorySlug)
+                  const itemVariant = (item.product_variants || [])[0] || null
                   return (
                     <li key={item.id}>
                       <Link
@@ -351,9 +355,8 @@ export function ProductDetails() {
                         />
                         <span className="min-w-0">
                           <span className="line-clamp-2 block text-sm font-bold leading-snug text-ink">{item.name}</span>
-                          <span className="mt-0.5 block text-sm font-extrabold text-ink">
-                            {formatTaka(itemPrice, lang)}
-                            <span className="ml-1 text-[11px] font-semibold text-slate-500">{priceUnitLabel(item, lang)}</span>
+                          <span className="mt-0.5 block">
+                            <SellingPrice product={item} variant={itemVariant} lang={lang} />
                           </span>
                         </span>
                       </Link>

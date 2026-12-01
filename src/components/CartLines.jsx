@@ -3,6 +3,7 @@ import { useCart } from '../context/CartContext'
 import { useLanguage } from '../context/LanguageContext'
 import { formatTaka } from '../lib/format'
 import { fallbackImage } from '../lib/catalog'
+import { priceUnitLabel, quantityPackLabel } from '../lib/productMeta'
 import { QtyStepper } from './QtyStepper'
 
 const CartRow = memo(function CartRow({ item, lang, t, updateQuantity, removeFromCart }) {
@@ -17,10 +18,14 @@ const CartRow = memo(function CartRow({ item, lang, t, updateQuantity, removeFro
       />
       <div className="min-w-0 flex-1">
         <h4 className="line-clamp-2 text-sm font-bold text-ink">{item.title}</h4>
-        <p className="mt-0.5 text-xs text-slate-500">
-          {formatTaka(item.unitPrice, lang)} {t.perPiece}
-          {item.lotSize ? ` · ${t.minLot} ${item.lotSize}` : ''}
+        <p className="mt-0.5 text-xs leading-snug text-slate-500 break-words">
+          <span className="font-bold text-ink">{formatTaka(item.unitPrice, lang)}</span>
+          {Number(item.regularPrice) > Number(item.unitPrice) && (
+            <span className="ml-1 text-gray-400 line-through">{formatTaka(item.regularPrice, lang)}</span>
+          )}
+          <span> {priceUnitLabel(item, lang)}</span>
         </p>
+        <p className="text-[11px] font-semibold text-slate-500">{quantityPackLabel(item, item.quantity, lang)}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <QtyStepper
             value={item.quantity}

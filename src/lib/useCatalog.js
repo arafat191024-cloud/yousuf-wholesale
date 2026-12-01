@@ -5,7 +5,7 @@ import { useLiveStock } from './stockSync'
 let cache = null
 let inflight = null
 
-export const PRODUCT_SELECT = 'id, name, description, price, stock, image_url, product_code, series, size, min_wholesale_qty, unit, category_id, is_active, created_at, product_variants(*), categories(slug, name)'
+export const PRODUCT_SELECT = 'id, name, description, price, discount_price, stock, image_url, product_code, series, size, min_wholesale_qty, unit, category_id, is_active, created_at, product_variants(*), categories(slug, name)'
 
 async function selectProducts(id) {
   let query = supabase.from('products').select(PRODUCT_SELECT)

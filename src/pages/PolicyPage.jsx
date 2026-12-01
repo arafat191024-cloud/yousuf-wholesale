@@ -1,24 +1,25 @@
 import { BackButton } from '../components/BackButton'
 import { useLanguage } from '../context/LanguageContext'
+import { BRAND } from '../lib/brand'
 
 const POLICIES = {
   terms: {
     bn: {
       title: 'হোলসেল টার্মস',
       paragraphs: [
-        'Yousuf Wholesale পাইকারি দোকান, ফার্নিচার কারখানা ও ঠিকাদারদের জন্য কাস্টার হুইল, হ্যান্ডেল লক ও ক্যাবিনেট ফিটিংস সরবরাহ করে। ওয়েবসাইটের দাম পাইকারি রেট।',
+        'ইউসুফ এন্টারপ্রাইজ পাইকারি দোকান, ফার্নিচার কারখানা ও ঠিকাদারদের জন্য কাস্টার হুইল, হ্যান্ডেল লক ও ক্যাবিনেট ফিটিংস সরবরাহ করে। ওয়েবসাইটের দাম পাইকারি রেট। ঠিকানা: ৫৬, কাব্যকস সুপার মার্কেট, কারওয়ান বাজার, ঢাকা।',
         'প্রতিটি পণ্যের লট সাইজ আলাদা, সাধারণত সর্বনিম্ন ১০ থেকে ২৫ পিস। অর্ডার কনফার্মের আগে স্টক ও দাম ফোনে নিশ্চিত করা হয়।',
         'ঢাকা সিটিতে ২৪-৪৮ ঘণ্টা এবং ঢাকার বাইরে AJR, Korotoa, Sundarban সহ তালিকাভুক্ত পরিবহনে ২-৩ কার্যদিবস লাগতে পারে। পরিবহন খরচ চ্যানেল ও ওজন অনুসারে ক্রেতা বহন করেন, যদি না আলাদা করে লেখা থাকে।',
-        'পেমেন্ট: কুরিয়ার ক্যাশ-অন ডেলিভারি, অথবা অগ্রিম বিকাশ / ব্যাংক ট্রান্সফার। অগ্রিম পেমেন্টে লেনদেন নম্বর ও প্রেরকের নম্বর দিতে হয়।',
+        'পেমেন্ট: কুরিয়ার ক্যাশ-অন ডেলিভারি, অথবা অগ্রিম বিকাশ / ব্যাংক ট্রান্সফার। বিকাশে লেনদেন নম্বর ও প্রেরকের নম্বর দিতে হয়। ব্যাংক রিসিট ঐচ্ছিক।',
       ],
     },
     en: {
       title: 'Wholesale terms',
       paragraphs: [
-        'Yousuf Wholesale supplies caster wheels, handle locks, and cabinet fittings to shops, furniture factories, and contractors. Prices on this site are wholesale rates.',
+        'Yousuf Enterprise supplies caster wheels, handle locks, and cabinet fittings to shops, furniture factories, and contractors. Prices on this site are wholesale rates. Address: 56, Kabboks Super Market, Karwan Bazar, Dhaka.',
         'Lot size varies by product, usually a minimum of 10 to 25 pieces. Stock and price are confirmed by phone before an order is finalized.',
         'Dhaka city delivery is 24–48 hours. Outside Dhaka, listed carriers including AJR, Korotoa, and Sundarban take 2–3 working days. Freight follows the carrier and weight unless stated otherwise.',
-        'Payment is courier cash on delivery, or advance bKash / bank transfer. Advance payments need a transaction ID and the sender number.',
+        'Payment is courier cash on delivery, or advance bKash / bank transfer. bKash needs a transaction ID and the sender number. A bank receipt is optional.',
       ],
     },
   },
@@ -51,7 +52,7 @@ export function PolicyPage({ kind }) {
     <div className="mx-auto max-w-3xl px-4 pt-6 pb-36 md:pb-10">
       <BackButton fallback="/" />
       <article className="premium-card mt-4 rounded-3xl p-5 sm:p-8">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-brass">Yousuf Wholesale</p>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-brass">{lang === 'bn' ? BRAND.bn : BRAND.en}</p>
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">{copy.title}</h1>
         <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
           {copy.paragraphs.map((paragraph) => (
