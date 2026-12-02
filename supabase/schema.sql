@@ -272,3 +272,26 @@ values (
   '{"is_active": false, "threshold_amount": 2000, "offer_title_bn": "ফ্রি ডেলিভারি", "offer_title_en": "Free Delivery"}'::jsonb
 )
 on conflict (key) do nothing;
+
+-- HERO BANNERS: homepage offer carousel
+create table if not exists public.hero_banners (
+  id uuid primary key default gen_random_uuid(),
+  title_en text not null,
+  title_bn text not null,
+  subtitle_en text,
+  subtitle_bn text,
+  badge_en text,
+  badge_bn text,
+  image_url text,
+  link_url text,
+  promo_code text,
+  display_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.hero_banners enable row level security;
+create policy "hero_banners_read" on public.hero_banners
+  for select using (is_active = true or public.is_admin());
+create policy "hero_banners_admin_write" on public.hero_banners
+  for all using (public.is_admin()) with check (public.is_admin());

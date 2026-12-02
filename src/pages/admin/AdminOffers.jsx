@@ -7,6 +7,7 @@ import { BackButton } from '../../components/BackButton'
 import { LanguageToggle } from '../../components/LanguageToggle'
 import { scrollFieldIntoView } from '../../lib/keyboardSafe'
 import { CART_OFFER_ID, normalizeCartOffer } from '../../lib/pricing'
+import { HeroBannerManager } from '../../components/HeroBannerManager'
 
 const actionBtn = 'inline-flex min-h-11 items-center rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold transition-all duration-200 hover:bg-sand'
 const field = 'mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-ink'
@@ -261,6 +262,8 @@ export default function AdminOffers() {
             <LanguageToggle />
           </div>
         </div>
+
+        <HeroBannerManager />
 
         <form onSubmit={saveOffer} className="mb-5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

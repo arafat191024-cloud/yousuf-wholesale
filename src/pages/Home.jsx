@@ -6,7 +6,7 @@ import { categoryCopy } from '../lib/catalog'
 import { CategorySkeleton } from '../components/Skeletons'
 import { EmptyState } from '../components/EmptyState'
 import { CategoryIcon } from '../components/CategoryIcon'
-import { PromoBanner } from '../components/PromoBanner'
+import { HeroBanner } from '../components/HeroBanner'
 import { HEADER_SHELL } from '../lib/layout'
 
 export function Home() {
@@ -21,11 +21,11 @@ export function Home() {
   }, [location.hash, loading])
 
   return (
-    <div className="pb-4">
-      <PromoBanner />
+    <div className="pb-3">
+      <HeroBanner />
 
-      <div id="categories" className={`${HEADER_SHELL} scroll-mt-48`}>
-        <div className="mb-4 flex items-end justify-between gap-3">
+      <div id="categories" className={`${HEADER_SHELL} scroll-mt-36`}>
+        <div className="mb-2 flex items-end justify-between gap-3">
           <h2 className="text-lg font-extrabold tracking-tight text-ink">{t.categories}</h2>
         </div>
         {loading ? (
@@ -43,7 +43,7 @@ export function Home() {
                   to={`/category/${category.slug}`}
                   className="premium-card group flex flex-col overflow-hidden rounded-2xl"
                 >
-                  <div className="relative h-28 overflow-hidden bg-slate-100 sm:h-36">
+                  <div className="relative h-24 overflow-hidden bg-slate-100 md:h-28">
                     <img
                       src={copy.image}
                       alt={copy.title}
