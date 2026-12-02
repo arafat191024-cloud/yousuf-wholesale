@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient'
+import { cleanDiscountPrice } from './pricing'
 import { uploadProductImage } from './productImage'
 import { slugify, categoryAssignments } from './productImport'
 
@@ -71,7 +72,7 @@ function productBody(row, categoryId, imageUrl) {
     size: row.size || null,
     is_active: true,
   }
-  if (row.discountPrice !== undefined) body.discount_price = row.discountPrice
+  if (row.discountPrice !== undefined) body.discount_price = cleanDiscountPrice(row.discountPrice)
   return body
 }
 

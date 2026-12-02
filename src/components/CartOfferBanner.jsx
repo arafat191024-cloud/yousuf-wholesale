@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { formatTaka } from '../lib/format'
-import { normalizeCartOffer } from '../lib/pricing'
+import { CART_OFFER_ID, normalizeCartOffer } from '../lib/pricing'
 
 function useCartOffer(enabled) {
   const [offer, setOffer] = useState(null)
@@ -12,10 +12,10 @@ function useCartOffer(enabled) {
     supabase
       .from('site_settings')
       .select('value')
-      .eq('key', 'cart_offer')
-      .maybeSingle()
+      .eq('key', CART_OFFER_ID)
+      .limit(1)
       .then(({ data }) => {
-        if (live) setOffer(normalizeCartOffer(data?.value))
+        if (live) setOffer(normalizeCartOffer(data?.[0]?.value))
       })
     return () => {
       live = false

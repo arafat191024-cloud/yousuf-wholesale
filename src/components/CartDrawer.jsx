@@ -54,13 +54,11 @@ export function CartDrawer() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          <CartOfferBanner subtotal={totalAmount} lang={lang} />
           {cartItems.length === 0 ? (
             <EmptyState icon="🛒" title={t.cartEmpty} body={t.cartEmptyBody} />
           ) : (
-            <>
-              <CartOfferBanner subtotal={totalAmount} lang={lang} />
-              <CartLines />
-            </>
+            <CartLines />
           )}
         </div>
 

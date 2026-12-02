@@ -179,24 +179,26 @@ export function CartProvider({ children }) {
   const applyPromo = useCallback(async (rawCode) => {
     const code = String(rawCode || '').trim().toUpperCase();
     if (!code) return { ok: false, reason: 'empty' };
+    if (!/^[A-Z0-9]+$/.test(code)) return { ok: false, reason: 'invalid' };
     const { data, error } = await supabase
       .from('promo_codes')
       .select('id, code, discount_type, discount_value, min_order_amount, max_discount, expires_at, is_active')
-      .eq('code', code)
-      .maybeSingle();
+      .ilike('code', code)
+      .limit(1);
     if (error) return { ok: false, reason: 'network' };
-    if (!data || data.is_active === false) return { ok: false, reason: 'invalid' };
-    if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) return { ok: false, reason: 'expired' };
+    const row = Array.isArray(data) ? data[0] : null;
+    if (!row || row.is_active === false) return { ok: false, reason: 'invalid' };
+    if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return { ok: false, reason: 'expired' };
     const subtotal = itemsRef.current.reduce((acc, item) => {
       const price = Number(item?.unitPrice);
       const qty = Number(item?.quantity);
       if (!Number.isFinite(price) || !Number.isFinite(qty)) return acc;
       return acc + price * qty;
     }, 0);
-    const quote = quotePromo(subtotal, data);
+    const quote = quotePromo(subtotal, row);
     if (quote.blocked === 'min') return { ok: false, reason: 'min', min: quote.min };
-    setPromo(data);
-    return { ok: true, code: data.code, amount: quote.amount };
+    setPromo(row);
+    return { ok: true, code: row.code, amount: quote.amount };
   }, []);
 
   const clearPromo = useCallback(() => setPromo(null), []);

@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { categoryCopy } from '../lib/catalog'
 import { SERIES_OPTIONS, formatSizeLabel, productSeries, productSizes } from '../lib/productMeta'
 import { imageFileFromList, isInlineImageUrl, uploadProductImage } from '../lib/productImage'
+import { cleanDiscountPrice } from '../lib/pricing'
 import { useScrollLock } from '../lib/useScrollLock'
 import { scrollFieldIntoView } from '../lib/keyboardSafe'
 
@@ -189,9 +190,8 @@ export function ProductFormDrawer({ lang, product, categories, submitting, onClo
   function submit(event) {
     event.preventDefault()
     const price = Number(form.price)
-    const discountRaw = String(form.discountPrice || '').trim()
-    const discount = discountRaw === '' ? null : Number(discountRaw)
-    if (discount != null && (!Number.isFinite(discount) || discount <= 0 || discount >= price)) {
+    const discount = cleanDiscountPrice(form.discountPrice)
+    if (discount != null && discount >= price) {
       toast.error(t.discountInvalid)
       return
     }

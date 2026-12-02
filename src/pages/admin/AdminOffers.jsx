@@ -6,7 +6,7 @@ import { useLanguage } from '../../context/LanguageContext'
 import { BackButton } from '../../components/BackButton'
 import { LanguageToggle } from '../../components/LanguageToggle'
 import { scrollFieldIntoView } from '../../lib/keyboardSafe'
-import { normalizeCartOffer } from '../../lib/pricing'
+import { CART_OFFER_ID, normalizeCartOffer } from '../../lib/pricing'
 
 const actionBtn = 'inline-flex min-h-11 items-center rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold transition-all duration-200 hover:bg-sand'
 const field = 'mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-ink'
@@ -123,11 +123,11 @@ export default function AdminOffers() {
     let live = true
     async function load() {
       const [settings, promos] = await Promise.all([
-        supabase.from('site_settings').select('value').eq('key', 'cart_offer').maybeSingle(),
+        supabase.from('site_settings').select('value').eq('key', CART_OFFER_ID).limit(1),
         supabase.from('promo_codes').select('*').order('created_at', { ascending: false }),
       ])
       if (!live) return
-      const offer = normalizeCartOffer(settings.data?.value)
+      const offer = normalizeCartOffer(settings.data?.[0]?.value)
       if (offer) {
         setOfferOn(offer.is_active)
         setThreshold(String(offer.threshold_amount || 2000))
@@ -155,7 +155,7 @@ export default function AdminOffers() {
     }
     setOfferBusy(true)
     const { error } = await supabase.from('site_settings').upsert({
-      key: 'cart_offer',
+      key: CART_OFFER_ID,
       value: {
         is_active: offerOn,
         threshold_amount: amount,
@@ -163,7 +163,7 @@ export default function AdminOffers() {
         offer_title_en: titleEn.trim(),
       },
       updated_at: new Date().toISOString(),
-    })
+    }, { onConflict: 'key' })
     setOfferBusy(false)
     if (error) {
       console.error(error)

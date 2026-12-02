@@ -7,10 +7,10 @@ export function SellingPrice({ product, variant, lang, prominent = false }) {
   const unit = priceUnitLabel(product, lang)
   return (
     <div className="min-w-0">
-      <p className={`flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-extrabold text-ink ${prominent ? 'text-3xl' : 'text-sm sm:text-base'}`}>
-        <span>{formatTaka(quote.selling, lang)}</span>
+      <p className={`flex max-w-full flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-extrabold text-ink ${prominent ? 'text-2xl sm:text-3xl' : 'text-sm sm:text-base'}`}>
+        <span className="whitespace-nowrap">{formatTaka(quote.selling, lang)}</span>
         {quote.hasDiscount && (
-          <span className={`font-semibold text-gray-400 line-through ${prominent ? 'text-base' : 'text-[11px] sm:text-xs'}`}>
+          <span className={`whitespace-nowrap font-semibold text-gray-400 line-through ${prominent ? 'text-sm sm:text-base' : 'text-[11px] sm:text-xs'}`}>
             {formatTaka(quote.regular, lang)}
           </span>
         )}

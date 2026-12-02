@@ -67,47 +67,58 @@ export function PromoCodeBox() {
   return (
     <div className="min-w-0">
       <p className="text-xs font-bold text-slate-600">{bn ? 'কুপন / প্রোমোকোড লিখুন' : 'Enter Promo Code'}</p>
-      {promo ? (
-        <div className={`mt-2 flex items-start justify-between gap-2 rounded-xl px-3 py-2 ${blocked ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-900'}`}>
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold tracking-wide">{promo.code}</p>
-            {liveNotice && <p className="mt-0.5 text-xs font-semibold leading-snug break-words">{liveNotice.text}</p>}
-          </div>
+      <div className="mt-2 flex min-w-0 gap-2">
+        <input
+          value={promo ? promo.code : code}
+          onChange={(event) => {
+            if (promo) return
+            setCode(event.target.value.toUpperCase())
+            setNotice(null)
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || promo) return
+            event.preventDefault()
+            submit()
+          }}
+          readOnly={Boolean(promo)}
+          placeholder={bn ? 'যেমন: SAVE200' : 'e.g. SAVE200'}
+          autoCapitalize="characters"
+          aria-describedby="promo-feedback"
+          className={`h-11 min-w-0 flex-1 rounded-xl border bg-white px-3 text-sm font-bold uppercase outline-none focus:border-ink ${promo ? 'border-emerald-300 text-emerald-900' : 'border-slate-200'}`}
+        />
+        {promo ? (
           <button
             type="button"
             onClick={() => {
               clearPromo()
               setNotice(null)
+              setCode('')
             }}
-            aria-label={bn ? 'প্রোমোকোড সরান' : 'Remove promo code'}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 px-3 text-xs font-bold text-ink"
           >
-            ×
+            {bn ? 'সরান' : 'Remove'}
           </button>
-        </div>
-      ) : (
-        <form onSubmit={submit} className="mt-2 flex min-w-0 gap-2">
-          <input
-            value={code}
-            onChange={(event) => setCode(event.target.value.toUpperCase())}
-            placeholder={bn ? 'যেমন: SAVE200' : 'e.g. SAVE200'}
-            autoCapitalize="characters"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold uppercase outline-none focus:border-ink"
-          />
+        ) : (
           <button
-            type="submit"
+            type="button"
+            onClick={submit}
             disabled={busy}
             className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-ink px-3 text-xs font-bold text-white disabled:bg-slate-400"
           >
             {busy ? '...' : (bn ? 'প্রয়োগ' : 'Apply')}
           </button>
-        </form>
-      )}
-      {!promo && liveNotice && (
-        <p className={`mt-2 text-xs font-semibold leading-snug break-words ${liveNotice.tone === 'ok' ? 'text-emerald-700' : 'text-amber-800'}`}>
-          {liveNotice.text}
-        </p>
-      )}
+        )}
+      </div>
+      <p
+        id="promo-feedback"
+        role="status"
+        aria-live="polite"
+        className={`text-xs font-semibold leading-snug break-words ${
+          liveNotice ? `mt-2 ${liveNotice.tone === 'ok' ? 'text-emerald-700' : 'text-amber-800'}` : 'sr-only'
+        }`}
+      >
+        {liveNotice?.text || ''}
+      </p>
     </div>
   )
 }

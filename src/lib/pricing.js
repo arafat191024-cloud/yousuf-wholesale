@@ -1,5 +1,16 @@
 import { finiteNumber, formatTaka } from './format'
 
+export const CART_OFFER_ID = 'cart_offer'
+
+export function cleanDiscountPrice(value) {
+  if (value === null || value === undefined) return null
+  const text = String(value).trim()
+  if (!text) return null
+  const amount = Number(text)
+  if (!Number.isFinite(amount) || amount <= 0) return null
+  return amount
+}
+
 export function resolvePrice(product, variant) {
   const regular = finiteNumber(variant?.price ?? product?.price, 0)
   const raw = product?.discount_price
@@ -43,12 +54,20 @@ export function quotePromo(subtotal, promo, now = new Date()) {
 }
 
 export function normalizeCartOffer(value) {
-  if (!value || typeof value !== 'object') return null
-  const threshold = finiteNumber(value.threshold_amount, 0)
+  let source = value
+  if (typeof source === 'string') {
+    try {
+      source = JSON.parse(source)
+    } catch {
+      return null
+    }
+  }
+  if (!source || typeof source !== 'object') return null
+  const threshold = finiteNumber(source.threshold_amount, 0)
   return {
-    is_active: Boolean(value.is_active),
+    is_active: source.is_active === true || source.is_active === 'true',
     threshold_amount: threshold,
-    offer_title_bn: String(value.offer_title_bn || 'ফ্রি ডেলিভারি').trim() || 'ফ্রি ডেলিভারি',
-    offer_title_en: String(value.offer_title_en || 'Free Delivery').trim() || 'Free Delivery',
+    offer_title_bn: String(source.offer_title_bn || 'ফ্রি ডেলিভারি').trim() || 'ফ্রি ডেলিভারি',
+    offer_title_en: String(source.offer_title_en || 'Free Delivery').trim() || 'Free Delivery',
   }
 }

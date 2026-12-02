@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient'
+import { cleanDiscountPrice } from './pricing'
 
 const OPTIONAL_COLUMNS = ['sender_number', 'delivery_channel', 'transport_note', 'shipping_address', 'promo_code', 'promo_discount', 'receipt_image_url']
 const OPTIONAL_PRODUCT_COLUMNS = ['series', 'size', 'discount_price']
@@ -44,8 +45,15 @@ export async function insertOrder(payload) {
   return last
 }
 
+function sanitizeProduct(payload) {
+  const body = { ...payload }
+  delete body.unit
+  if ('discount_price' in body) body.discount_price = cleanDiscountPrice(body.discount_price)
+  return body
+}
+
 async function writeProduct(mode, id, payload) {
-  let body = { ...payload }
+  let body = sanitizeProduct(payload)
   const run = () => (
     mode === 'update'
       ? supabase.from('products').update(body).eq('id', id).select('*, categories(name)').single()

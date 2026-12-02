@@ -272,6 +272,7 @@ export function Checkout() {
           <BackButton fallback="/" />
         </div>
         <div className="mt-4">
+          <CartOfferBanner subtotal={0} lang={lang} />
           <EmptyState
             icon="🛒"
             title={t.cartEmpty}
@@ -296,14 +297,16 @@ export function Checkout() {
         <BackButton fallback="/" />
       </div>
       <h1 className="mt-4 hidden text-2xl font-extrabold tracking-tight text-ink md:block">{t.checkoutTitle}</h1>
+      <div className="mt-4">
+        <CartOfferBanner subtotal={totalAmount} lang={lang} />
+      </div>
 
-      <form onSubmit={handleCheckout} className="mt-5 grid gap-4">
+      <form onSubmit={handleCheckout} className="mt-4 grid gap-4">
         <section className="premium-card min-w-0 rounded-3xl p-4">
           <h2 className="text-sm font-extrabold text-ink">{t.reviewSection}</h2>
           <div className="mt-3">
-            <CartOfferBanner subtotal={totalAmount} lang={lang} />
+            <CartLines />
           </div>
-          <CartLines />
           <div className="mt-3 border-t border-slate-100 pt-3">
             <CartSummary />
           </div>
